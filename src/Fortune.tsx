@@ -1,0 +1,384 @@
+import { useState } from "react";
+import { Button } from "./components/ui";
+import { types, type PublicResult } from "./lib/model";
+import { zodiacForYear, zodiacNames, type Zodiac } from "./lib/zodiac";
+import { Character } from "./Characters";
+import { chart, branches, type Birth, type Chart } from "./lib/pillars";
+import { interpret, loveOptions, workOptions } from "./lib/reading";
+import "./fortune.css";
+
+type Props = {
+  result: PublicResult;
+  go: (url: string) => void;
+  setSign: (z: Zodiac) => void;
+};
+function Select({
+  label,
+  options,
+  value,
+  change,
+}: {
+  label: string;
+  options: string[];
+  value: number;
+  change: (n: number) => void;
+}) {
+  return (
+    <label>
+      {label}
+      <select value={value} onChange={(e) => change(Number(e.target.value))}>
+        {options.map((x, i) => (
+          <option key={x} value={i}>
+            {x}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+export default function Fortune({ result, go, setSign }: Props) {
+  const [birth, setBirth] = useState({
+    year: "",
+    month: "",
+    day: "",
+    hour: "",
+    minute: "",
+    branch: "자",
+  });
+  const [calendar, setCalendar] = useState(0),
+    [kind, setKind] = useState(0),
+    [error, setError] = useState("");
+  const [love, setLove] = useState(0),
+    [work, setWork] = useState(0);
+  const [c, setC] = useState<Chart>(),
+    [index, setIndex] = useState(0);
+  const type = types.find((t) => t.id === result.typeId)!;
+  const input = (key: keyof typeof birth, label: string, hint: string) => (
+    <label>
+      {label}
+      <input
+        aria-label={label}
+        placeholder={hint}
+        inputMode="numeric"
+        maxLength={hint.length}
+        value={birth[key]}
+        onChange={(e) =>
+          setBirth({ ...birth, [key]: e.target.value.replace(/[^0-9]/g, "") })
+        }
+      />
+    </label>
+  );
+  const context = (
+    <div className="two">
+      <Select
+        label="관계"
+        options={loveOptions}
+        value={love}
+        change={setLove}
+      />
+      <Select
+        label="일과 공부"
+        options={workOptions}
+        value={work}
+        change={setWork}
+      />
+    </div>
+  );
+  const start = () => window.scrollTo(0, 0);
+  if (!c)
+    return (
+      <form
+        className="panel fortune fields"
+        autoComplete="off"
+        onSubmit={(e) => {
+          e.preventDefault();
+          try {
+            const time =
+              kind === 2
+                ? "unknown"
+                : kind === 1
+                  ? birth.branch
+                  : birth.hour && birth.minute
+                    ? birth.hour.padStart(2, "0") +
+                      ":" +
+                      birth.minute.padStart(2, "0")
+                    : "";
+            const value: Birth = {
+              year: Number(birth.year),
+              month: Number(birth.month),
+              day: Number(birth.day),
+              time,
+              calendar: (["solar", "lunar", "leap"] as const)[calendar],
+            };
+            const data = chart(value);
+            setC(data);
+            setIndex(0);
+            setError("");
+            const z = zodiacForYear(String(data.solar.year));
+            if (z && !result.zodiac) setSign(z);
+            start();
+          } catch (e) {
+            setError(
+              e instanceof Error && /[가-힣]/.test(e.message)
+                ? e.message
+                : "생년월일과 시각을 다시 확인해 주세요.",
+            );
+          }
+        }}
+      >
+        <div>
+          <p className="kicker">
+            {type.name} · Level {result.level}
+          </p>
+          <h1>내 성격에 사주를 더하면?</h1>
+          <p>
+            태어난 날과 시각을 바탕으로 나의 사주와 2027년 열두 달의 운세를
+            풀어드려요.
+          </p>
+        </div>
+        <Select
+          label="달력"
+          options={["양력", "음력 평달", "음력 윤달"]}
+          value={calendar}
+          change={setCalendar}
+        />
+        <div className="ymd">
+          {input("year", "태어난 해", "YYYY")}
+          {input("month", "월", "MM")}
+          {input("day", "일", "DD")}
+        </div>
+        <Select
+          label="태어난 시각 · 한국 출생 기준"
+          options={["시와 분 입력 (24시간제)", "두 시간 단위로 알아요", "모름"]}
+          value={kind}
+          change={setKind}
+        />
+        {kind === 0 ? (
+          <div className="two">
+            {input("hour", "시 (0~23)", "HH")}
+            {input("minute", "분 (0~59)", "mm")}
+          </div>
+        ) : kind === 1 ? (
+          <label>
+            시간대
+            <select
+              value={birth.branch}
+              onChange={(e) => setBirth({ ...birth, branch: e.target.value })}
+            >
+              {[...branches].map((v, i) => (
+                <option key={v} value={v}>
+                  {v}시 · {String((i * 2 + 23) % 24).padStart(2, "0")}:00 ~{" "}
+                  {String(i * 2).padStart(2, "0")}:59
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <small>시주는 비우고 확실히 알 수 있는 부분만 풀어드려요.</small>
+        )}
+        <div>
+          <h2>지금 나에게 맞는 이야기</h2>
+          <p>
+            상황에 맞춰 연애운과 일·사업운의 예시가 달라져요. 나중에 바꿔도
+            돼요.
+          </p>
+        </div>
+        {context}
+        <div className="tint">
+          <b>이 기기에서만 계산해요</b>
+          <p>
+            생년월일시는 서버로 보내거나 저장하지 않아요. 페이지를 나가면 다시
+            입력해야 해요. 검사 결과와 띠 캐릭터는 이 브라우저에 남아요.
+          </p>
+        </div>
+        {error && <strong role="alert">{error}</strong>}
+        <Button type="submit">나의 사자팔자 보기</Button>
+        <button
+          type="button"
+          className="text-button"
+          onClick={() => go("/my-result")}
+        >
+          성격 결과로 돌아가기
+        </button>
+      </form>
+    );
+  const r = interpret(c, result, love, work),
+    m = r.calendar[index];
+  return (
+    <div className="fortune report">
+      <section className="panel fp-intro">
+        <div className="fp-top">
+          <Character i={r.index} zodiac={result.zodiac} />
+          <div>
+            <p className="kicker">
+              {result.zodiac && zodiacNames[result.zodiac]} · Level{" "}
+              {result.level}
+            </p>
+            <h1>
+              {type.name}의<br />
+              2027 사자팔자
+            </h1>
+          </div>
+        </div>
+        <div className="story">
+          <p className="kicker">성격 × 사주 · {r.mode}</p>
+          <h2>{r.axis}</h2>
+          <p>
+            {type.share[result.level - 1]} {r.scene}
+          </p>
+          <p>
+            {r.note} {r.focus} {r.caution}
+          </p>
+          {r.tag && (
+            <p>
+              <b>#{r.tag.name}</b>　{r.tag.body}
+            </p>
+          )}
+          <div className="tint">
+            <b>나에게 맞는 한 걸음</b>
+            <p>{r.tip}</p>
+          </div>
+        </div>
+        <details className="basis">
+          <summary>내 사주팔자와 해석 기준</summary>
+          <p>
+            양력 {c.solar.year}년 {c.solar.month}월 {c.solar.day}일 · 한국 출생
+          </p>
+          <div className="pillars">
+            {c.columns.map((p, i) => (
+              <div key={i}>
+                <small>{["태어난 해", "월", "일", "시각"][i]}</small>
+                <strong>{p || "—"}</strong>
+              </div>
+            ))}
+          </div>
+          <p>
+            태어난 날의 첫 글자 ‘{c.day}’ 기준으로 다른 글자와의 관계를 읽어요.{" "}
+            {c.repeated ? "여러 번 나타난" : "이번에 중심으로 본"} 관계인 ‘
+            {c.dominant}’의 의미는 ‘{r.axis}’예요.
+          </p>
+          <p>
+            한국의 당시 표준시로 계산하고 하루는 자정, 해는 입춘, 달은 절기가
+            바뀌는 시점부터 봐요. 지역별 태양시 보정은 하지 않아요. 직접 고른
+            캐릭터 띠는 사주의 해와 다를 수 있어요.
+          </p>
+          {c.columns.includes(undefined) && (
+            <p>
+              시각을 모르거나 시간대 안에 경계가 있어 확정하기 어려운 기둥은
+              제외했어요.
+            </p>
+          )}
+          <p>
+            일치·반전·보완·과잉은 사자성격과 사주를 함께 읽기 위해 만든
+            분류예요. 운세는 재미와 자기 이해를 위해 가볍게 읽어 주세요.
+          </p>
+        </details>
+      </section>
+      <section className="panel story">
+        <p className="kicker">2027 정미년 · 입춘부터</p>
+        <h2>{r.annualTitle}</h2>
+        <p>{r.year}</p>
+        <button
+          className="jump"
+          onClick={() => document.getElementById("months")?.scrollIntoView()}
+        >
+          월별 운세 바로 보기
+        </button>
+      </section>
+      <section className="panel" id="months">
+        <p className="kicker">2027 · 열두 달 운세</p>
+        <h2>어느 달이 궁금하세요?</h2>
+        <div className="monthgrid">
+          {r.calendar.map((x, i) => (
+            <button
+              key={i}
+              aria-pressed={index === i}
+              onClick={() => setIndex(i)}
+            >
+              {x.month}월
+            </button>
+          ))}
+        </div>
+        {context}
+        <article className="monthly" aria-live="polite">
+          <p className="kicker">
+            {m.month}월 · {m.keyword}
+          </p>
+          <h2>{m.title}</h2>
+          <p>{m.lead}</p>
+          <div className="lines">
+            {[
+              [love === 2 ? "대인운" : "연애운", m.love],
+              ["직장운 사업운 학업·취업운".split(" ")[work], m.work],
+              ["금전운", m.money],
+              ["조심할 점", m.warn],
+            ].map(([title, line]) => (
+              <div key={title}>
+                <h3>{title}</h3>
+                <p>{line}</p>
+              </div>
+            ))}
+          </div>
+          <div className="tint">
+            <b>
+              {type.name}의 {m.month}월 실천
+            </b>
+            <p>
+              {m.action} {m.habit}
+            </p>
+          </div>
+          <details className="basis">
+            <summary>{m.month}월은 왜 이렇게 읽었나요?</summary>
+            <p>
+              {m.month}월 {m.after}일 {m.term} 이후의 흐름을 중심으로 봤어요.
+              이달의 두 글자는 {m.pillar}, 태어난 날의 글자와 비교하면 {m.stem}·
+              {m.root}로 읽어요. 첫 글자는 기회, 두 번째 글자는 유의할 부분에
+              반영했어요.
+            </p>
+          </details>
+        </article>
+        <div className="two">
+          <Button
+            secondary
+            disabled={!index}
+            onClick={() => {
+              setIndex(index - 1);
+              document.getElementById("months")?.scrollIntoView();
+            }}
+          >
+            이전 달
+          </Button>
+          <Button
+            onClick={() => {
+              setIndex((index + 1) % 12);
+              document.getElementById("months")?.scrollIntoView();
+            }}
+          >
+            {index === 11 ? "1월 다시 보기" : index + 2 + "월 보기"}
+          </Button>
+        </div>
+      </section>
+      <div className="stack">
+        <Button onClick={() => go("/share")}>
+          성격 카드 공유하고 친구 초대하기
+        </Button>
+        <Button
+          secondary
+          onClick={() => {
+            setC(undefined);
+            start();
+          }}
+        >
+          입력 정보 수정하기
+        </Button>
+        <button className="text-button" onClick={() => go("/my-result")}>
+          성격 결과로 돌아가기
+        </button>
+        <small>
+          운세는 오락용 콘텐츠예요. 중요한 결정은 실제 상황과 확인된 정보를
+          바탕으로 내려 주세요.
+        </small>
+      </div>
+    </div>
+  );
+}

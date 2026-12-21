@@ -1,0 +1,196 @@
+.result-card {
+  --card-ink: var(--brand-primary);
+  --card-wash: #e0eadb;
+  --card-surface: #f1f5ec;
+  --card-border: #cddac7;
+  position: relative;
+  padding: var(--space-5);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  background: linear-gradient(155deg, var(--paper), var(--card-surface));
+  color: var(--card-ink);
+  isolation: isolate;
+}
+.result-card[data-domain="경험"] {
+  --card-ink: #79502e;
+  --card-wash: #f2dfba;
+  --card-surface: #fbf2df;
+  --card-border: #e5d4b3;
+}
+.result-card[data-domain="성취"] {
+  --card-ink: #4d5672;
+  --card-wash: #e1e4f2;
+  --card-surface: #f0f1f9;
+  --card-border: #d4d8e7;
+}
+.result-card::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: 1px solid var(--card-border);
+  border-radius: calc(var(--radius-card) - 6px);
+  pointer-events: none;
+  opacity: 0.65;
+  z-index: -1;
+}
+.card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--font-size-caption);
+  color: var(--card-ink);
+}
+.card-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+.card-brand .brand-mark {
+  width: 22px;
+  height: 22px;
+}
+
+.card-portrait {
+  text-align: center;
+  padding-top: var(--space-5);
+}
+.card-caption {
+  font-size: var(--font-size-caption);
+  letter-spacing: 0.04em;
+}
+.card-artwork {
+  display: block;
+  width: 240px;
+  max-width: 100%;
+  height: 104px;
+  margin: var(--space-2) auto;
+  color: var(--card-ink);
+}
+.result-card .name-tiles {
+  gap: var(--space-2);
+  max-width: 312px;
+}
+.result-card .name-tiles span {
+  color: var(--card-ink);
+  border-color: var(--card-border);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.card-level {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-5) 0 var(--space-4);
+  font-size: var(--font-size-body-small);
+}
+.card-level span:first-child {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--card-border);
+  border-radius: 20px;
+  font-weight: 600;
+  background: var(--paper);
+}
+.card-line {
+  text-align: center;
+  font-size: var(--font-size-subtitle);
+  line-height: 1.7;
+  font-weight: 600;
+  color: var(--card-ink);
+  max-width: 280px;
+  margin: 0 auto;
+}
+.chips {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+.chips span {
+  padding: var(--space-1) var(--space-3);
+  background: var(--paper);
+  border: 1px solid var(--card-border);
+  border-radius: 24px;
+  font-size: var(--font-size-body-small);
+  color: var(--card-ink);
+}
+.card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  margin-top: var(--space-5);
+  border-top: 1px dashed var(--card-border);
+  font-size: var(--font-size-caption);
+}
+.card-seal {
+  display: block;
+  width: 68px;
+  height: 68px;
+  flex-shrink: 0;
+  object-fit: contain;
+  padding: 3px;
+  border-radius: 8px;
+  background: rgb(255 254 248 / 92%);
+}
+
+.result-card[data-art="illustrated"] {
+  background: none;
+  background-color: #f5f5e8;
+}
+.card-artwork.card-pictogram {
+  width: 104px;
+  height: 104px;
+  object-fit: contain;
+}
+
+.card-background-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  z-index: -2;
+  pointer-events: none;
+}
+.result-card[data-art="illustrated"] .card-bottom > span {
+  background: rgb(255 254 248 / 94%);
+}
+.result-card[data-art="illustrated"] .card-bottom > span:first-child {
+  padding: var(--space-1) var(--space-2);
+  border-radius: 8px;
+}
+
+.result-card[data-art="illustrated"] {
+  --card-label-surface: rgb(255 254 248 / 94%);
+}
+.result-card[data-art="illustrated"] .card-line {
+  background: var(--card-label-surface);
+  padding: var(--space-2) var(--space-3);
+  border-radius: 12px;
+}
+.result-card[data-art="illustrated"] .card-brand {
+  background: var(--card-label-surface);
+}
+.result-card[data-art="illustrated"] .card-brand {
+  padding: var(--space-1) var(--space-2);
+  border-radius: 8px;
+}
+
+.card-level span,
+.card-caption,
+.card-brand {
+  white-space: nowrap;
+}
+.card-line {
+  text-wrap: balance;
+}
+.result-card {
+  letter-spacing: -0.02em;
+}

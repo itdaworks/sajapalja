@@ -1,0 +1,197 @@
+.fortune {
+  font-size: 16px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.fortune.fields,
+.fortune.report {
+  display: grid;
+  gap: 19px;
+  width: min(92%, 700px);
+  margin: 24px auto 52px;
+}
+.fortune .panel {
+  width: 100%;
+  margin: 0;
+}
+.fortune :is(h1, h2) + p,
+.fortune details p,
+.fortune .tint p {
+  margin-top: 8px;
+}
+.fortune p:not(.kicker) {
+  color: #464257;
+}
+.fortune label {
+  display: block;
+  font-weight: 650;
+  font-size: 15px;
+  min-width: 0;
+}
+.fortune input,
+.fortune select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 11px 10px;
+  background: white;
+  border: 1px solid #ceccdd;
+  border-radius: 12px;
+  margin-top: 6px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  font-weight: 500;
+}
+.fortune :is(select, input, button, summary):focus-visible {
+  outline: 3px solid #9775ff;
+  outline-offset: 1px;
+}
+.fortune .ymd,
+.fortune .two,
+.fortune .monthgrid,
+.fortune .pillars {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr 1fr;
+  gap: 9px;
+}
+.fortune .two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.fortune .tint {
+  border-radius: 16px;
+  background: #f2efff;
+  padding: 17px;
+}
+.fortune .tint b,
+.fortune .jump,
+.fortune h3,
+.fortune .story b {
+  color: #5b38bb;
+}
+.fortune small {
+  font-size: 14px;
+  color: #625e75;
+}
+.fortune [role="alert"] {
+  color: #b32145;
+}
+.fortune .fp-intro {
+  overflow: hidden;
+}
+.fortune .fp-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4%;
+  padding: 20px 6px;
+  background: linear-gradient(124deg, #ece6ff, #fff3e5);
+  border-radius: 18px;
+  margin-bottom: 20px;
+}
+.fortune .home-character {
+  position: static;
+  width: 34%;
+  height: auto;
+  max-width: 150px;
+  object-fit: contain;
+}
+.fortune .fp-top h1 {
+  font-size: clamp(21px, 5.6vw, 32px);
+}
+.fortune .story > * + *,
+.fortune .monthly > * + * {
+  margin-top: 14px;
+}
+.fortune .story .kicker + h2,
+.fortune .monthly .kicker + h2 {
+  margin-top: 0;
+}
+.fortune .basis {
+  border-top: 1px solid var(--line);
+  padding: 12px 0 0;
+  margin: 18px 0 4px;
+  font-size: 15px;
+}
+.fortune summary,
+.fortune .jump {
+  min-height: 44px;
+  line-height: 1.5;
+  cursor: pointer;
+  font-weight: 650;
+  padding: 11px 0;
+}
+.fortune .pillars {
+  grid-template-columns: repeat(4, 1fr);
+  text-align: center;
+  gap: 4px;
+  margin: 14px 0;
+}
+.fortune .pillars > div {
+  background: #f8f7fd;
+  border-radius: 10px;
+  padding: 8px 0;
+}
+.fortune .pillars strong {
+  display: block;
+  font-size: 20px;
+}
+.fortune .monthgrid {
+  grid-template-columns: repeat(4, 1fr);
+  margin: 20px 0;
+}
+.fortune .monthgrid button {
+  background: #f5f3fc;
+  min-height: 46px;
+  border-radius: 13px;
+  font-weight: 650;
+}
+.fortune .monthgrid [aria-pressed="true"] {
+  color: white;
+  background: var(--purple);
+}
+.fortune .monthly {
+  border-top: 1px solid var(--line);
+  padding: 20px 0;
+  margin-top: 23px;
+}
+.fortune h3 {
+  font-size: 16px;
+}
+.fortune .lines > div {
+  padding: 13px 0;
+  border-bottom: 1px solid #efedf5;
+}
+.fortune .lines > div:last-child {
+  border: none;
+}
+#months {
+  scroll-margin-top: 12px;
+}
+@media (min-width: 570px) {
+  .fortune .monthgrid {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .fortune .lines > div {
+    display: grid;
+    grid-template-columns: 100px 1fr;
+  }
+  .fortune .panel,
+  .fortune.fields {
+    padding: 32px;
+  }
+}
+@media (max-width: 375px) {
+  .fortune .two:has(select) {
+    grid-template-columns: 1fr;
+  }
+  .fortune .button {
+    font-size: 16px;
+  }
+  .fortune .monthgrid {
+    gap: 6px;
+  }
+  .fortune .pillars small {
+    font-size: 12px;
+  }
+}
