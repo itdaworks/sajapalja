@@ -41,6 +41,37 @@ test("입춘 경계와 모르는 시각", () => {
     chart({ ...base, time: "23:15" }).columns,
   );
 });
+test("분 생략 시 자정과 23시를 포함해 한 시간 전체가 같으면 그대로 해석", () => {
+  for (let h = 0; h < 24; h++) {
+    const hour = String(h).padStart(2, "0");
+    const result = chart({ ...base, time: hour });
+    expect(result).toEqual(chart({ ...base, time: hour + ":00" }));
+    expect(result).toEqual(chart({ ...base, time: hour + ":59" }));
+    expect(result.columns).not.toContain(undefined);
+  }
+  for (const time of ["24", "10:", "", "23:60"]) {
+    expect(() => chart({ ...base, time })).toThrow();
+  }
+});
+test("입춘 시각에만 연주와 월주가 보류되고 00분을 직접 입력하면 확정", () => {
+  const at = (time: string) => chart({ ...base, day: 4, time }).columns;
+  expect(at("17")).toEqual([undefined, undefined, "무술", "신유"]);
+  expect(at("16")).toEqual(at("16:59"));
+  expect(at("18")).toEqual(at("18:00"));
+  expect(at("17:00")).toEqual(at("17:26"));
+  expect(at("17:26")).not.toEqual(at("17:27"));
+  expect(at("17:27")).toEqual(at("17:59"));
+});
+test("월주만 달라지는 절입, 정각 절입, 음력 환산", () => {
+  const march = chart({ ...base, month: 3, day: 5, time: "11" });
+  expect(march.columns).toEqual(["갑진", undefined, "무진", "무오"]);
+  expect(
+    chart({ ...base, month: 10, day: 8, time: "04" }).columns,
+  ).not.toContain(undefined);
+  expect(
+    chart({ ...base, calendar: "lunar", month: 1, day: 1, time: "10" }),
+  ).toEqual(chart(base));
+});
 test("월별 간지와 결과 조합", () => {
   const c = chart(base);
   expect(months(c.day, c.branch).map((m) => m.pillar)).toEqual(

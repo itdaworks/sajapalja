@@ -70,6 +70,11 @@ function calendarDate(input: Birth) {
 }
 function range(time: string) {
   if (time === "unknown") return [0, 1439];
+  // A missing minute is a whole civil hour, distinct from an explicit :00.
+  if (/^([01]\d|2[0-3])$/.test(time)) {
+    const start = Number(time) * 60;
+    return [start, start + 59];
+  }
   if (/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
     const n = Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
     return [n, n];
@@ -78,7 +83,7 @@ function range(time: string) {
     const h = branches.indexOf(time) * 120;
     return [h - 60, h + 59];
   }
-  throw Error("태어난 시각을 입력하거나 ‘모름’을 선택해 주세요.");
+  throw Error("시는 0~23, 분은 0~59 사이로 입력해 주세요. 분은 비워도 돼요.");
 }
 export function chart(input: Birth) {
   const solar = calendarDate(input);
@@ -116,7 +121,10 @@ export function chart(input: Birth) {
       }),
     );
   }
-  if (!readings.length) throw Error("시각을 다시 확인해 주세요.");
+  if (!readings.length)
+    throw Error(
+      "당시 한국 시계 변경으로 확정하기 어려운 시간대예요. ‘모름’으로 확인해 주세요.",
+    );
   const first = readings[0];
   const common = (
     k: "yearString" | "monthString" | "dayString" | "hourString",

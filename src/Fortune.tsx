@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "./components/ui";
 import { types, type PublicResult } from "./lib/model";
 import { zodiacForYear, zodiacNames, type Zodiac } from "./lib/zodiac";
@@ -52,11 +52,17 @@ export default function Fortune({ result, go, setSign }: Props) {
     [work, setWork] = useState(0);
   const [c, setC] = useState<Chart>(),
     [index, setIndex] = useState(0);
+  const [partial, setPartial] = useState<Chart>();
+  const minuteRef = useRef<HTMLInputElement>(null);
   const type = types.find((t) => t.id === result.typeId)!;
   const input = (key: keyof typeof birth, label: string, hint: string) => (
     <label>
       {label}
       <input
+        ref={key === "minute" ? minuteRef : undefined}
+        aria-describedby={
+          key === "minute" && partial ? "minute-note" : undefined
+        }
         aria-label={label}
         placeholder={hint}
         inputMode="numeric"
@@ -85,24 +91,36 @@ export default function Fortune({ result, go, setSign }: Props) {
     </div>
   );
   const start = () => window.scrollTo(0, 0);
+  function show(data: Chart) {
+    setC(data);
+    setPartial(undefined);
+    setIndex(0);
+    setError("");
+    const z = zodiacForYear(String(data.solar.year));
+    if (z && !result.zodiac) setSign(z);
+    start();
+  }
   if (!c)
     return (
       <form
         className="panel fortune fields"
         autoComplete="off"
+        onChange={() => {
+          setError("");
+          setPartial(undefined);
+        }}
         onSubmit={(e) => {
           e.preventDefault();
           try {
+            if (kind === 0 && !birth.hour)
+              throw Error("태어난 시를 입력하거나 ‘모름’을 선택해 주세요.");
             const time =
               kind === 2
                 ? "unknown"
                 : kind === 1
                   ? birth.branch
-                  : birth.hour && birth.minute
-                    ? birth.hour.padStart(2, "0") +
-                      ":" +
-                      birth.minute.padStart(2, "0")
-                    : "";
+                  : birth.hour.padStart(2, "0") +
+                    (birth.minute ? ":" + birth.minute.padStart(2, "0") : "");
             const value: Birth = {
               year: Number(birth.year),
               month: Number(birth.month),
@@ -111,12 +129,17 @@ export default function Fortune({ result, go, setSign }: Props) {
               calendar: (["solar", "lunar", "leap"] as const)[calendar],
             };
             const data = chart(value);
-            setC(data);
-            setIndex(0);
-            setError("");
-            const z = zodiacForYear(String(data.solar.year));
-            if (z && !result.zodiac) setSign(z);
-            start();
+            if (
+              kind === 0 &&
+              !birth.minute &&
+              data.columns.includes(undefined)
+            ) {
+              setPartial(data);
+              minuteRef.current?.focus();
+              minuteRef.current?.scrollIntoView({ block: "center" });
+              return;
+            }
+            show(data);
           } catch (e) {
             setError(
               e instanceof Error && /[가-힣]/.test(e.message)
@@ -149,14 +172,14 @@ export default function Fortune({ result, go, setSign }: Props) {
         </div>
         <Select
           label="태어난 시각 · 한국 출생 기준"
-          options={["시와 분 입력 (24시간제)", "두 시간 단위로 알아요", "모름"]}
+          options={["시각 입력 (24시간제)", "두 시간 단위로 알아요", "모름"]}
           value={kind}
           change={setKind}
         />
         {kind === 0 ? (
           <div className="two">
             {input("hour", "시 (0~23)", "HH")}
-            {input("minute", "분 (0~59)", "mm")}
+            {input("minute", "분 (선택)", "mm")}
           </div>
         ) : kind === 1 ? (
           <label>
@@ -175,6 +198,24 @@ export default function Fortune({ result, go, setSign }: Props) {
           </label>
         ) : (
           <small>시주는 비우고 확실히 알 수 있는 부분만 풀어드려요.</small>
+        )}
+        {partial && (
+          <div className="tint">
+            <div role="status" id="minute-note">
+              <b>이 시간에는 분에 따라 사주가 달라져요.</b>
+              <p>
+                정확한 분을 알면 입력해 주세요. 모르면 이 시간대에 공통으로
+                나타나는 부분만 볼 수 있어요.
+              </p>
+            </div>
+            <button
+              type="button"
+              className="jump"
+              onClick={() => show(partial)}
+            >
+              분을 모르겠어요 · 공통 부분만 보기
+            </button>
+          </div>
         )}
         <div>
           <h2>지금 나에게 맞는 이야기</h2>
