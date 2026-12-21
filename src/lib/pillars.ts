@@ -35,6 +35,42 @@ function clockOffsets(t: number) {
       ),
   );
 }
+function verifiedLunarDate(
+  year: number,
+  month: number,
+  day: number,
+  leap: boolean,
+) {
+  try {
+    const solar = lunarToSolar(year, month, day, leap);
+    const round = solarToLunar(solar.year, solar.month, solar.day);
+    if (
+      round.year === year &&
+      round.month === month &&
+      round.day === day &&
+      round.isLeapMonth === leap
+    )
+      return solar;
+  } catch {
+    // The calendar rejects missing leap months and out-of-range days.
+  }
+  return undefined;
+}
+
+export function hasLeapMonth(year: number, month: number) {
+  if (
+    !Number.isInteger(year) ||
+    year < 1920 ||
+    year > new Date(Date.now() + 9 * 3600000).getUTCFullYear() ||
+    !Number.isInteger(month) ||
+    month < 1 ||
+    month > 12
+  )
+    return false;
+  // Day 30 can exist in only one of the two months. Check day 1 independently.
+  return !!verifiedLunarDate(year, month, 1, true);
+}
+
 function calendarDate(input: Birth) {
   const { year, month, day, calendar } = input;
   if (
@@ -53,20 +89,13 @@ function calendarDate(input: Birth) {
       throw Error("양력에 없는 날짜예요. 월과 일을 확인해 주세요.");
     return { year, month, day };
   }
-  try {
-    const solar = lunarToSolar(year, month, day, calendar === "leap");
-    const round = solarToLunar(solar.year, solar.month, solar.day);
-    if (
-      round.year === year &&
-      round.month === month &&
-      round.day === day &&
-      round.isLeapMonth === (calendar === "leap")
-    )
-      return solar;
-  } catch {
-    /* report all invalid lunar dates with a hint */
-  }
-  throw Error("해당 음력 날짜가 없어요. 평달과 윤달을 확인해 주세요.");
+  const solar = verifiedLunarDate(year, month, day, calendar === "leap");
+  if (solar) return solar;
+  throw Error(
+    hasLeapMonth(year, month)
+      ? "선택한 달에는 해당 날짜가 없어요. 평달·윤달 선택과 날짜를 확인해 주세요."
+      : "음력에 없는 날짜예요. 월과 일을 확인해 주세요.",
+  );
 }
 function range(time: string) {
   if (time === "unknown") return [0, 1439];

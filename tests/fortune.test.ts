@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { chart, months, type Birth } from "../src/lib/pillars";
+import { chart, hasLeapMonth, months, type Birth } from "../src/lib/pillars";
 import { interpret } from "../src/lib/reading";
 import { types } from "../src/lib/model";
 const base: Birth = {
@@ -9,6 +9,51 @@ const base: Birth = {
   time: "10:00",
   calendar: "solar",
 };
+test("음력 윤달은 해당 연도와 월이 모두 일치할 때만 선택", () => {
+  for (const [year, leap] of [
+    [1995, 8],
+    [2020, 4],
+    [2023, 2],
+    [2024, 0],
+    [2025, 6],
+  ]) {
+    for (let month = 1; month <= 12; month++)
+      expect(hasLeapMonth(year, month)).toBe(month === leap);
+  }
+  for (const [year, month] of [
+    [0, 4],
+    [202, 4],
+    [2020, 0],
+    [2020, 13],
+    [2020, 4.5],
+    [2100, 4],
+  ])
+    expect(hasLeapMonth(year, month)).toBe(false);
+});
+test("평달과 윤달의 양력 환산 및 서로 다른 말일", () => {
+  const date = { ...base, year: 2020, month: 4, day: 1 };
+  expect(chart({ ...date, calendar: "lunar" }).solar).toEqual({
+    year: 2020,
+    month: 4,
+    day: 23,
+  });
+  expect(chart({ ...date, calendar: "leap" }).solar).toEqual({
+    year: 2020,
+    month: 5,
+    day: 23,
+  });
+  expect(chart({ ...date, calendar: "lunar", day: 30 }).solar).toEqual({
+    year: 2020,
+    month: 5,
+    day: 22,
+  });
+  expect(() => chart({ ...date, calendar: "leap", day: 30 })).toThrow(
+    "평달·윤달",
+  );
+  expect(() =>
+    chart({ ...date, calendar: "lunar", month: 5, day: 31 }),
+  ).toThrow("월과 일을 확인");
+});
 test("양력, 음력, 윤달과 날짜 검증", () => {
   expect(chart(base).columns).toEqual(["갑진", "병인", "갑진", "기사"]);
   expect(

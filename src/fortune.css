@@ -63,6 +63,34 @@
   background: #f2efff;
   padding: 17px;
 }
+.fortune .lunar-choice .two {
+  margin-top: 12px;
+}
+.fortune .lunar-choice label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  background: white;
+  border: 1px solid #ceccdd;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.fortune .lunar-choice input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--purple);
+}
+.fortune .lunar-choice label:has(:checked) {
+  color: #5b38bb;
+  border-color: var(--purple);
+}
+.fortune .lunar-choice [role="alert"] {
+  color: #b32145;
+}
 .fortune .tint b,
 .fortune .jump,
 .fortune h3,

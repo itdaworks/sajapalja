@@ -3,7 +3,13 @@ import { Button } from "./components/ui";
 import { types, type PublicResult } from "./lib/model";
 import { zodiacForYear, zodiacNames, type Zodiac } from "./lib/zodiac";
 import { Character } from "./Characters";
-import { chart, branches, type Birth, type Chart } from "./lib/pillars";
+import {
+  chart,
+  branches,
+  hasLeapMonth,
+  type Birth,
+  type Chart,
+} from "./lib/pillars";
 import { interpret, loveOptions, workOptions } from "./lib/reading";
 import "./fortune.css";
 
@@ -53,6 +59,11 @@ export default function Fortune({ result, go, setSign }: Props) {
   const [c, setC] = useState<Chart>(),
     [index, setIndex] = useState(0);
   const [partial, setPartial] = useState<Chart>();
+  const [lunarKind, setLunarKind] = useState<"lunar" | "leap">();
+  const [missingKind, setMissingKind] = useState(false);
+  const regularRef = useRef<HTMLInputElement>(null);
+  const needsChoice =
+    calendar === 1 && hasLeapMonth(Number(birth.year), Number(birth.month));
   const minuteRef = useRef<HTMLInputElement>(null);
   const type = types.find((t) => t.id === result.typeId)!;
   const input = (key: keyof typeof birth, label: string, hint: string) => (
@@ -68,9 +79,13 @@ export default function Fortune({ result, go, setSign }: Props) {
         inputMode="numeric"
         maxLength={hint.length}
         value={birth[key]}
-        onChange={(e) =>
-          setBirth({ ...birth, [key]: e.target.value.replace(/[^0-9]/g, "") })
-        }
+        onChange={(e) => {
+          if (key === "year" || key === "month") {
+            setLunarKind(undefined);
+            setMissingKind(false);
+          }
+          setBirth({ ...birth, [key]: e.target.value.replace(/[^0-9]/g, "") });
+        }}
       />
     </label>
   );
@@ -111,6 +126,12 @@ export default function Fortune({ result, go, setSign }: Props) {
         }}
         onSubmit={(e) => {
           e.preventDefault();
+          if (needsChoice && !lunarKind) {
+            setMissingKind(true);
+            regularRef.current?.focus();
+            regularRef.current?.scrollIntoView({ block: "center" });
+            return;
+          }
           try {
             if (kind === 0 && !birth.hour)
               throw Error("태어난 시를 입력하거나 ‘모름’을 선택해 주세요.");
@@ -126,7 +147,12 @@ export default function Fortune({ result, go, setSign }: Props) {
               month: Number(birth.month),
               day: Number(birth.day),
               time,
-              calendar: (["solar", "lunar", "leap"] as const)[calendar],
+              calendar:
+                calendar === 0
+                  ? "solar"
+                  : needsChoice && lunarKind === "leap"
+                    ? "leap"
+                    : "lunar",
             };
             const data = chart(value);
             if (
@@ -161,15 +187,53 @@ export default function Fortune({ result, go, setSign }: Props) {
         </div>
         <Select
           label="달력"
-          options={["양력", "음력 평달", "음력 윤달"]}
+          options={["양력", "음력"]}
           value={calendar}
-          change={setCalendar}
+          change={(value) => {
+            setCalendar(value);
+            setLunarKind(undefined);
+            setMissingKind(false);
+          }}
         />
         <div className="ymd">
           {input("year", "태어난 해", "YYYY")}
           {input("month", "월", "MM")}
           {input("day", "일", "DD")}
         </div>
+        {needsChoice && (
+          <div
+            className="tint lunar-choice"
+            role="radiogroup"
+            aria-labelledby="lunar-question"
+            aria-required="true"
+          >
+            <b id="lunar-question">
+              {birth.year}년에는 음력 {Number(birth.month)}월이 두 번 있었어요.
+              어느 달에 태어나셨나요?
+            </b>
+            <div className="two">
+              {(["lunar", "leap"] as const).map((value) => (
+                <label key={value}>
+                  <input
+                    type="radio"
+                    name="lunar-kind"
+                    ref={value === "lunar" ? regularRef : undefined}
+                    value={value}
+                    checked={lunarKind === value}
+                    onChange={() => {
+                      setLunarKind(value);
+                      setMissingKind(false);
+                    }}
+                  />
+                  {value === "lunar" ? "평달" : "윤달"} {Number(birth.month)}월
+                </label>
+              ))}
+            </div>
+            {missingKind && (
+              <p role="alert">평달과 윤달 중 하나를 선택해 주세요.</p>
+            )}
+          </div>
+        )}
         <Select
           label="태어난 시각 · 한국 출생 기준"
           options={["시각 입력 (24시간제)", "두 시간 단위로 알아요", "모름"]}
