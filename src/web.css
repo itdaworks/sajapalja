@@ -196,10 +196,25 @@ nav a:first-child {
   gap: 16px;
   transition: transform 0.2s;
 }
-.cta {
+.saju-start {
   box-shadow: 0 6px 14px #6742e12b;
 }
-.cta:hover,
+.hero-go .cta {
+  margin-top: 12px;
+  background: white;
+  color: #5b37ce;
+  border: 1px solid #d6cafc;
+  min-height: 56px;
+  font-size: 18px;
+}
+.hero-go .cta:hover {
+  background: #ebe5ff;
+}
+.hero-go .info {
+  justify-content: center;
+  margin: 10px 0 0;
+  font-size: 14px;
+}
 .primary:not(:disabled):hover {
   background: #5b36cf;
   transform: translateY(-2px);

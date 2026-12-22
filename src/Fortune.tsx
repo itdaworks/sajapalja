@@ -13,8 +13,31 @@ import {
 import { interpret, loveOptions, workOptions } from "./lib/reading";
 import "./fortune.css";
 
+type BirthFields = {
+  year: string;
+  month: string;
+  day: string;
+  hour: string;
+  minute: string;
+  branch: string;
+};
+export type FortuneSession = {
+  chart: Chart;
+  birth: BirthFields;
+  calendar: number;
+  kind: number;
+  lunarKind?: "lunar" | "leap";
+  love: number;
+  work: number;
+  index: number;
+  sign?: Zodiac;
+};
 type Props = {
-  result: PublicResult;
+  result?: PublicResult;
+  initialYear: string;
+  linked?: FortuneSession;
+  clearLink: () => void;
+  addPersonality: (session: FortuneSession) => void;
   go: (url: string) => void;
   setSign: (z: Zodiac) => void;
 };
@@ -42,30 +65,43 @@ function Select({
     </label>
   );
 }
-export default function Fortune({ result, go, setSign }: Props) {
-  const [birth, setBirth] = useState({
-    year: "",
-    month: "",
-    day: "",
-    hour: "",
-    minute: "",
-    branch: "자",
-  });
-  const [calendar, setCalendar] = useState(0),
-    [kind, setKind] = useState(0),
+export default function Fortune({
+  result,
+  go,
+  setSign,
+  initialYear,
+  linked,
+  clearLink,
+  addPersonality,
+}: Props) {
+  const [birth, setBirth] = useState<BirthFields>(
+    linked?.birth ?? {
+      year: initialYear,
+      month: "",
+      day: "",
+      hour: "",
+      minute: "",
+      branch: "자",
+    },
+  );
+  const [calendar, setCalendar] = useState(linked?.calendar ?? 0),
+    [kind, setKind] = useState(linked?.kind ?? 0),
     [error, setError] = useState("");
-  const [love, setLove] = useState(0),
-    [work, setWork] = useState(0);
-  const [c, setC] = useState<Chart>(),
-    [index, setIndex] = useState(0);
+  const [love, setLove] = useState(linked?.love ?? 0),
+    [work, setWork] = useState(linked?.work ?? 0);
+  const [c, setC] = useState<Chart | undefined>(linked?.chart),
+    [index, setIndex] = useState(linked?.index ?? 0);
   const [partial, setPartial] = useState<Chart>();
-  const [lunarKind, setLunarKind] = useState<"lunar" | "leap">();
+  const [lunarKind, setLunarKind] = useState<"lunar" | "leap" | undefined>(
+    linked?.lunarKind,
+  );
   const [missingKind, setMissingKind] = useState(false);
   const regularRef = useRef<HTMLInputElement>(null);
   const needsChoice =
     calendar === 1 && hasLeapMonth(Number(birth.year), Number(birth.month));
   const minuteRef = useRef<HTMLInputElement>(null);
-  const type = types.find((t) => t.id === result.typeId)!;
+  const type = types.find((t) => t.id === result?.typeId);
+  const back = () => go(result ? "/my-result" : "/");
   const input = (key: keyof typeof birth, label: string, hint: string) => (
     <label>
       {label}
@@ -112,7 +148,7 @@ export default function Fortune({ result, go, setSign }: Props) {
     setIndex(0);
     setError("");
     const z = zodiacForYear(String(data.solar.year));
-    if (z && !result.zodiac) setSign(z);
+    if (z && result && !result.zodiac) setSign(z);
     start();
   }
   if (!c)
@@ -177,9 +213,13 @@ export default function Fortune({ result, go, setSign }: Props) {
       >
         <div>
           <p className="kicker">
-            {type.name} · Level {result.level}
+            {type && result
+              ? type.name + " · Level " + result.level
+              : "사자팔자 · 무료 운세"}
           </p>
-          <h1>내 성격에 사주를 더하면?</h1>
+          <h1>
+            {result ? "내 성격에 사주를 더하면?" : "내 사주와 2027년 운세"}
+          </h1>
           <p>
             태어난 날과 시각을 바탕으로 나의 사주와 2027년 열두 달의 운세를
             풀어드려요.
@@ -292,45 +332,75 @@ export default function Fortune({ result, go, setSign }: Props) {
         <div className="tint">
           <b>이 기기에서만 계산해요</b>
           <p>
-            생년월일시는 서버로 보내거나 저장하지 않아요. 페이지를 나가면 다시
-            입력해야 해요. 검사 결과와 띠 캐릭터는 이 브라우저에 남아요.
+            생년월일시는 서버로 보내지 않아요. 성격 검사와 이어 볼 때만 이
+            화면의 정보를 잠시 기억하고, 새로고침하면 지워요. 성격 검사 결과와
+            띠 캐릭터는 이 브라우저에 남아요.
           </p>
         </div>
         {error && <strong role="alert">{error}</strong>}
         <Button type="submit">나의 사자팔자 보기</Button>
-        <button
-          type="button"
-          className="text-button"
-          onClick={() => go("/my-result")}
-        >
-          성격 결과로 돌아가기
+        <button type="button" className="text-button" onClick={back}>
+          {result ? "성격 결과로 돌아가기" : "홈으로"}
         </button>
       </form>
     );
   const r = interpret(c, result, love, work),
     m = r.calendar[index];
+  const combine = () =>
+    addPersonality({
+      chart: c,
+      birth,
+      calendar,
+      kind,
+      lunarKind,
+      love,
+      work,
+      index,
+      sign: zodiacForYear(String(c.solar.year)),
+    });
   return (
     <div className="fortune report">
       <section className="panel fp-intro">
         <div className="fp-top">
-          <Character i={r.index} zodiac={result.zodiac} />
+          {result && type ? (
+            <Character i={r.index} zodiac={result.zodiac} />
+          ) : (
+            <img
+              className="saju-mark"
+              src={import.meta.env.BASE_URL + "symbol.svg"}
+              alt=""
+            />
+          )}
           <div>
             <p className="kicker">
-              {result.zodiac && zodiacNames[result.zodiac]} · Level{" "}
-              {result.level}
+              {result
+                ? (result.zodiac ? zodiacNames[result.zodiac] + " · " : "") +
+                  "Level " +
+                  result.level
+                : "사자팔자 · 나의 사주"}
             </p>
             <h1>
-              {type.name}의<br />
-              2027 사자팔자
+              {type ? (
+                <>
+                  {type.name}의<br />
+                  2027 사자팔자
+                </>
+              ) : (
+                "2027년 운세"
+              )}
             </h1>
           </div>
         </div>
         <div className="story">
-          <p className="kicker">성격 × 사주 · {r.mode}</p>
-          <h2>{r.axis}</h2>
-          <p>
-            {type.share[result.level - 1]} {r.scene}
+          <p className="kicker">
+            {r.mode ? "성격 × 사주 · " + r.mode : "사주로 읽는 나의 강점"}
           </p>
+          <h2>{r.axis}</h2>
+          {type && result && (
+            <p>
+              {type.share[result.level - 1]} {r.scene}
+            </p>
+          )}
           <p>
             {r.note} {r.focus} {r.caution}
           </p>
@@ -374,8 +444,9 @@ export default function Fortune({ result, go, setSign }: Props) {
             </p>
           )}
           <p>
-            일치·반전·보완·과잉은 사자성격과 사주를 함께 읽기 위해 만든
-            분류예요. 운세는 재미와 자기 이해를 위해 가볍게 읽어 주세요.
+            {result &&
+              "일치·반전·보완·과잉은 사자성격과 사주를 함께 읽기 위해 만든 분류예요. "}
+            운세는 재미와 자기 이해를 위해 가볍게 읽어 주세요.
           </p>
         </details>
       </section>
@@ -389,6 +460,11 @@ export default function Fortune({ result, go, setSign }: Props) {
         >
           월별 운세 바로 보기
         </button>
+        {!result && (
+          <Button secondary onClick={combine}>
+            내 사주에 사자성격 더하기
+          </Button>
+        )}
       </section>
       <section className="panel" id="months">
         <p className="kicker">2027 · 열두 달 운세</p>
@@ -426,7 +502,8 @@ export default function Fortune({ result, go, setSign }: Props) {
           </div>
           <div className="tint">
             <b>
-              {type.name}의 {m.month}월 실천
+              {type ? type.name + "의 " : ""}
+              {m.month}월 실천
             </b>
             <p>
               {m.action} {m.habit}
@@ -464,20 +541,25 @@ export default function Fortune({ result, go, setSign }: Props) {
         </div>
       </section>
       <div className="stack">
-        <Button onClick={() => go("/share")}>
-          성격 카드 공유하고 친구 초대하기
-        </Button>
+        {result ? (
+          <Button onClick={() => go("/share")}>
+            성격 카드 공유하고 친구 초대하기
+          </Button>
+        ) : (
+          <Button onClick={combine}>내 사주에 사자성격 더하기</Button>
+        )}
         <Button
           secondary
           onClick={() => {
+            clearLink();
             setC(undefined);
             start();
           }}
         >
           입력 정보 수정하기
         </Button>
-        <button className="text-button" onClick={() => go("/my-result")}>
-          성격 결과로 돌아가기
+        <button className="text-button" onClick={back}>
+          {result ? "성격 결과로 돌아가기" : "홈으로"}
         </button>
         <small>
           운세는 오락용 콘텐츠예요. 중요한 결정은 실제 상황과 확인된 정보를

@@ -18,6 +18,7 @@ import "./card.css";
 import "./pages.css";
 import "./zodiac.css";
 import type { Zodiac } from "./lib/zodiac";
+import type { FortuneSession } from "./Fortune";
 
 const Daily = lazy(() =>
   import("./Daily").then((m) => ({ default: m.DailyCutSection })),
@@ -54,13 +55,16 @@ function App() {
   const [{ state, warning }, update] = useState(load);
   const [restart, setRestart] = useState(false);
   const [fresh, setFresh] = useState(false);
+  // Never put birth inputs in SavedState, browser history or share links.
+  const [birthYear, setBirthYear] = useState("");
+  const [linked, setLinked] = useState<FortuneSession>();
   const r = state.result,
     d = state.draft;
   const path = route.split("?")[0] || "/";
   const view =
     path === "/quiz" && !d
       ? "/intro"
-      : !r && ["/my-result", "/daily", "/share", "/fortune"].includes(path)
+      : !r && ["/my-result", "/daily", "/share"].includes(path)
         ? "/intro"
         : path;
   const step = view === "/quiz" && d ? d.stage + ":" + d.index : "";
@@ -118,7 +122,9 @@ function App() {
     if (d || r) setRestart(true);
     else go("/intro");
   }
-  function begin(zodiac?: Zodiac) {
+  function begin(zodiac?: Zodiac, year = "") {
+    setBirthYear(year);
+    if (year !== birthYear) setLinked(undefined);
     answer({ ...newDraft(), zodiac });
     go("/quiz", true);
   }
@@ -195,27 +201,39 @@ function App() {
             </p>
           }
         >
-          {view === "/fortune" && r ? (
+          {view === "/fortune" ? (
             <Fortune
               result={r}
               go={go}
-              setSign={(zodiac) => save({ ...state, result: { ...r, zodiac } })}
+              initialYear={birthYear}
+              linked={linked}
+              clearLink={() => setLinked(undefined)}
+              addPersonality={(session) => {
+                setLinked(session);
+                setBirthYear(String(session.chart.solar.year));
+                if (d) {
+                  if (!d.zodiac)
+                    save({ ...state, draft: { ...d, zodiac: session.sign } });
+                  go("/quiz");
+                } else go("/intro");
+              }}
+              setSign={(zodiac) => {
+                if (r && !r.zodiac)
+                  save({ ...state, result: { ...r, zodiac } });
+              }}
             />
           ) : view === "/intro" ? (
             <>
               {path !== "/intro" && path !== "/quiz" && (
                 <p className="prompt">
                   테스트를 마치면{" "}
-                  {path === "/daily"
-                    ? "오늘의 한 컷을"
-                    : path === "/fortune"
-                      ? "사주와 월별 운세를"
-                      : "내 결과를"}{" "}
-                  볼 수 있어요.
+                  {path === "/daily" ? "오늘의 한 컷을" : "내 결과를"} 볼 수
+                  있어요.
                 </p>
               )}
               <Intro
                 begin={begin}
+                initialYear={linked ? birthYear : undefined}
                 goHome={() => go("/")}
                 resume={d && !fresh ? resume : undefined}
                 hasDraft={!!d}
@@ -238,9 +256,13 @@ function App() {
               result={r}
               start={start}
               go={go}
-              onZodiacChange={(zodiac) =>
-                save({ ...state, result: { ...r, zodiac } })
-              }
+              onZodiacChange={(zodiac, year = "") => {
+                if (year ? year !== birthYear : !zodiac) {
+                  setBirthYear(year);
+                  setLinked(undefined);
+                }
+                save({ ...state, result: { ...r, zodiac } });
+              }}
             />
           ) : view === "/share" && r ? (
             <Share result={r} go={go} />
@@ -282,6 +304,8 @@ function App() {
             cancel="취소"
             onConfirm={() => {
               setRestart(false);
+              setLinked(undefined);
+              setBirthYear("");
               go("/intro");
               setFresh(true);
             }}

@@ -10,19 +10,21 @@ import {
 
 export function ZodiacPicker({
   initial,
+  initialYear = "",
   typeId,
   onSave,
   action,
   children,
 }: {
   initial?: Zodiac;
+  initialYear?: string;
   typeId?: string;
-  onSave: (zodiac?: Zodiac) => void;
+  onSave: (zodiac?: Zodiac, year?: string) => void;
   action: string;
   children?: ReactNode;
 }) {
   const [manual, setManual] = useState(!!initial);
-  const [year, setYear] = useState("");
+  const [year, setYear] = useState(initialYear);
   const [choice, choose] = useState(initial);
   const [attempted, setAttempted] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -40,7 +42,7 @@ export function ZodiacPicker({
           input.current?.focus();
           return;
         }
-        onSave(selected);
+        onSave(selected, zodiacForYear(year) ? year : undefined);
       }}
     >
       <div className="zodiac-heading">
@@ -77,6 +79,7 @@ export function ZodiacPicker({
           aria-pressed={manual}
           onClick={() => {
             if (!manual) choose(selected ?? choice);
+            if (invalid) setYear("");
             setManual(true);
           }}
         >
@@ -92,7 +95,6 @@ export function ZodiacPicker({
               aria-pressed={id === choice}
               onClick={() => {
                 choose(id);
-                setYear("");
                 setAttempted(false);
               }}
             >
@@ -146,7 +148,7 @@ export function ZodiacPicker({
                 1900년부터 {currentYear()}년까지 네 자리로 입력해 주세요.
               </strong>
             ) : (
-              "출생연도는 저장하지 않아요. 설 전후에 태어나 띠가 다르면 직접 골라 주세요."
+              "입력한 연도는 사주를 볼 때 자동으로 채워져요. 새로고침하면 지워져요. 띠가 다르면 직접 골라 주세요."
             )}
           </p>
         </>
@@ -166,7 +168,7 @@ export function ZodiacEditor({
 }: {
   zodiac?: Zodiac;
   typeId: string;
-  onSave: (value?: Zodiac) => void;
+  onSave: (value?: Zodiac, year?: string) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
@@ -192,8 +194,8 @@ export function ZodiacEditor({
             initial={zodiac}
             typeId={typeId}
             action="카드에 적용하기"
-            onSave={(value) => {
-              onSave(value);
+            onSave={(value, year) => {
+              onSave(value, year);
               dialog.current?.close();
             }}
           />

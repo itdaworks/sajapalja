@@ -32,11 +32,7 @@ export function Home({ state, start, navigate }: Actions) {
   const rail = useRef<HTMLDivElement>(null);
   const d = state.draft,
     r = state.result;
-  const label = d
-    ? "이어서 답하기"
-    : r
-      ? "내 결과 보기"
-      : "무료로 검사 시작하기";
+  const label = d ? "이어서 답하기" : r ? "내 결과 보기" : "사자성격 검사하기";
   useEffect(() => {
     const track = rail.current!;
     function sync() {
@@ -77,37 +73,18 @@ export function Home({ state, start, navigate }: Actions) {
               <em>2027 운세</em>는?
             </h1>
             <p>
-              사자성격을 찾고 생년월일시를 더해
-              <br />
-              <b>내 사주와 열두 달 운세</b>를 읽어 보세요.
+              생년월일시로 <b>열두 달 운세</b>를 보고
+              <br />네 글자 성격과도 맞춰 보세요.
             </p>
           </div>
           <Deck onSelect={setSelected} />
           <div className="hero-go">
-            <div className="info">
-              <span>
-                <svg viewBox="0 0 24 24">
-                  <rect x="4" y="4" width="16" height="18" rx="3" />
-                  <rect
-                    x="9"
-                    y="2"
-                    width="6"
-                    height="4"
-                    rx="1"
-                    fill="#f4f1ff"
-                  />
-                  <path d="M9 11h6m-6 5h4" />
-                </svg>
-                {d ? Object.keys(d.answers).length + " / 24문항" : "총 24문항"}
-              </span>
-              <span>
-                <svg viewBox="0 0 24 24">
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M12 7v5l3 2" />
-                </svg>
-                약 3분
-              </span>
-            </div>
+            <button
+              className="button primary saju-start"
+              onClick={() => navigate("/fortune")}
+            >
+              사주와 2027 운세 보기 <Arrow />
+            </button>
             <button
               className="cta"
               onClick={() =>
@@ -117,6 +94,34 @@ export function Home({ state, start, navigate }: Actions) {
               {label}
               <Arrow />
             </button>
+            {(!r || d) && (
+              <div className="info">
+                <span>
+                  <svg viewBox="0 0 24 24">
+                    <rect x="4" y="4" width="16" height="18" rx="3" />
+                    <rect
+                      x="9"
+                      y="2"
+                      width="6"
+                      height="4"
+                      rx="1"
+                      fill="#f4f1ff"
+                    />
+                    <path d="M9 11h6m-6 5h4" />
+                  </svg>
+                  {d
+                    ? Object.keys(d.answers).length + " / 24문항"
+                    : "총 24문항"}
+                </span>
+                <span>
+                  <svg viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 7v5l3 2" />
+                  </svg>
+                  약 3분
+                </span>
+              </div>
+            )}
             {(d || r) && (
               <button className="text-button restart" onClick={start}>
                 {d ? "처음부터 다시 하기" : "다시 해보기"}
@@ -252,11 +257,13 @@ function Preview({
 }
 export function Intro({
   begin,
+  initialYear,
   resume,
   goHome,
   hasDraft,
 }: {
-  begin: (zodiac?: Zodiac) => void;
+  begin: (zodiac?: Zodiac, year?: string) => void;
+  initialYear?: string;
   resume?: () => void;
   goHome: () => void;
   hasDraft: boolean;
@@ -287,7 +294,11 @@ export function Intro({
           이어서 답하기
         </button>
       ) : (
-        <ZodiacPicker onSave={begin} action="24문항 시작하기">
+        <ZodiacPicker
+          initialYear={initialYear}
+          onSave={begin}
+          action="24문항 시작하기"
+        >
           {hasDraft && (
             <p className="note">
               새로 시작하면 지금까지 고른 답변이 초기화돼요.

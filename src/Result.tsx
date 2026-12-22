@@ -17,7 +17,7 @@ export function Results({
   go: Nav;
   start: () => void;
   shared?: boolean;
-  onZodiacChange?: (value?: Zodiac) => void;
+  onZodiacChange?: (value?: Zodiac, year?: string) => void;
 }) {
   return (
     <div className="wrap results">

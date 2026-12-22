@@ -449,29 +449,39 @@ const closings = [
 ];
 export function interpret(
   c: Chart,
-  result: PublicResult,
+  result: PublicResult | undefined,
   love: number,
   work: number,
 ) {
-  const index = types.findIndex((t) => t.id === result.typeId);
-  const [axis, scene, caution, habits] = traits[index],
-    focus = readings[c.dominant];
+  const index = types.findIndex((t) => t.id === result?.typeId);
+  const [axis, scene, caution, habits] = traits[index] ?? [
+    undefined,
+    "",
+    "",
+    [],
+  ];
+  const focus = readings[c.dominant];
   const annual = yearTheme(c.day);
   const match = axis === focus.axis;
-  const mode = match
-    ? c.repeated && result.level === 3
-      ? "과잉형"
-      : "일치형"
-    : Math.abs(axis - focus.axis) === 2 || Math.abs(axis - focus.axis) === 3
-      ? "반전형"
-      : "보완형";
-  const note = {
-    일치형: "이미 익숙한 방식과 사주에서 읽은 힘이 같은 쪽을 향해요.",
-    과잉형:
-      "잘하는 일이 자동으로 튀어나오기 쉬워요. 잠깐 멈추는 것도 실력이에요.",
-    반전형: "첫인상만으로는 잘 보이지 않는 또 다른 기준이 있어요.",
-    보완형: "평소의 장점에 한 가지를 보태면 선택이 한결 편해져요.",
-  }[mode];
+  const mode =
+    axis === undefined || !result
+      ? undefined
+      : match
+        ? c.repeated && result.level === 3
+          ? "과잉형"
+          : "일치형"
+        : Math.abs(axis - focus.axis) === 2 || Math.abs(axis - focus.axis) === 3
+          ? "반전형"
+          : "보완형";
+  const note =
+    mode &&
+    {
+      일치형: "이미 익숙한 방식과 사주에서 읽은 힘이 같은 쪽을 향해요.",
+      과잉형:
+        "잘하는 일이 자동으로 튀어나오기 쉬워요. 잠깐 멈추는 것도 실력이에요.",
+      반전형: "첫인상만으로는 잘 보이지 않는 또 다른 기준이 있어요.",
+      보완형: "평소의 장점에 한 가지를 보태면 선택이 한결 편해져요.",
+    }[mode];
   const calendar = months(c.day, c.branch).map((m, i) => {
     const t = readings[m.stem],
       secondary = readings[m.root],
@@ -504,7 +514,7 @@ export function interpret(
       money: (end ?? t).money,
       warn: secondary.warn,
       action: (end ?? t).action,
-      habit: habits[secondary.axis],
+      habit: habits[secondary.axis] ?? "",
     };
   });
   return {
@@ -515,8 +525,8 @@ export function interpret(
     note,
     axis: axes[focus.axis],
     focus: focus.inner,
-    tip: habits[focus.axis],
-    tag: tags.find((t) => t.id === result.tags[0]),
+    tip: habits[focus.axis] ?? focus.action,
+    tag: tags.find((t) => t.id === result?.tags[0]),
     annual,
     annualTitle: readings[annual].title,
     year: readings[annual].annual,

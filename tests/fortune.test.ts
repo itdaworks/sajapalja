@@ -117,6 +117,28 @@ test("월주만 달라지는 절입, 정각 절입, 음력 환산", () => {
     chart({ ...base, calendar: "lunar", month: 1, day: 1, time: "10" }),
   ).toEqual(chart(base));
 });
+test("성격 검사 없이 사주와 열두 달 운세를 읽고 나중에 성격을 더할 수 있음", () => {
+  const c = chart(base);
+  const only = interpret(c, undefined, 1, 2);
+  const combined = interpret(
+    c,
+    { typeId: types[0].id, level: 2, tags: [], contentVersion: "2.0" },
+    1,
+    2,
+  );
+  expect(only.mode).toBeUndefined();
+  expect(only.note).toBeUndefined();
+  expect(only.tag).toBeUndefined();
+  expect(only.scene).toBe("");
+  expect(only.year).toBe(combined.year);
+  expect(only.tip).toBeTruthy();
+  expect(only.calendar).toHaveLength(12);
+  for (const [i, month] of only.calendar.entries()) {
+    expect(month.habit).toBe("");
+    expect(combined.calendar[i].habit).toBeTruthy();
+    expect(month).toEqual({ ...combined.calendar[i], habit: "" });
+  }
+});
 test("월별 간지와 결과 조합", () => {
   const c = chart(base);
   expect(months(c.day, c.branch).map((m) => m.pillar)).toEqual(
