@@ -1,4 +1,5 @@
 import type { TenGod } from "manseryeok";
+import { annualOverview } from "./annual";
 import { months, yearTheme, type Chart } from "./pillars";
 import { types, tags, type PublicResult } from "./model";
 export const loveOptions = ["새 인연", "만나는 사람 있음", "친구와 주변 사람"];
@@ -517,6 +518,14 @@ export function interpret(
       habit: habits[secondary.axis] ?? "",
     };
   });
+  const overview = annualOverview(
+    c,
+    annual,
+    calendar,
+    (key) => readings[key].axis,
+    love,
+    work,
+  );
   return {
     index,
     scene,
@@ -528,7 +537,8 @@ export function interpret(
     tip: habits[focus.axis] ?? focus.action,
     tag: tags.find((t) => t.id === result?.tags[0]),
     annual,
-    annualTitle: readings[annual].title,
+    overview: { ...overview, caution: readings[overview.root].warn },
+    annualTitle: overview.title,
     year: readings[annual].annual,
     calendar,
   };

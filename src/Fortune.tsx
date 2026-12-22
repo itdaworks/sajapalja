@@ -12,6 +12,8 @@ import {
 } from "./lib/pillars";
 import { interpret, loveOptions, workOptions } from "./lib/reading";
 import "./fortune.css";
+import { FortuneShare } from "./FortuneShare";
+import { publicFortune } from "./lib/fortune-card";
 
 type BirthFields = {
   year: string;
@@ -92,6 +94,7 @@ export default function Fortune({
   const [c, setC] = useState<Chart | undefined>(linked?.chart),
     [index, setIndex] = useState(linked?.index ?? 0);
   const [partial, setPartial] = useState<Chart>();
+  const [share, setShare] = useState<"annual" | "monthly">();
   const [lunarKind, setLunarKind] = useState<"lunar" | "leap" | undefined>(
     linked?.lunarKind,
   );
@@ -346,6 +349,13 @@ export default function Fortune({
     );
   const r = interpret(c, result, love, work),
     m = r.calendar[index];
+  const year = r.overview;
+  const workLabel = ["직장운", "사업운", "학업·취업운"][work];
+  const loveLabel = love === 2 ? "대인운" : "연애운";
+  function seeMonth(month: number) {
+    setIndex(month - 1);
+    document.getElementById("months")?.scrollIntoView();
+  }
   const combine = () =>
     addPersonality({
       chart: c,
@@ -390,6 +400,17 @@ export default function Fortune({
               )}
             </h1>
           </div>
+        </div>
+        <div className="two report-nav">
+          <Button
+            secondary
+            onClick={() => document.getElementById("annual")?.scrollIntoView()}
+          >
+            2027년 전체운
+          </Button>
+          <Button secondary onClick={() => seeMonth(index + 1)}>
+            월별 운세
+          </Button>
         </div>
         <div className="story">
           <p className="kicker">
@@ -450,16 +471,70 @@ export default function Fortune({
           </p>
         </details>
       </section>
-      <section className="panel story">
-        <p className="kicker">2027 정미년 · 입춘부터</p>
-        <h2>{r.annualTitle}</h2>
+      <section
+        className="panel story"
+        id="annual"
+        aria-labelledby="annual-heading"
+      >
+        <h2 id="annual-heading">2027년 전체운</h2>
+        <h3 className="year-title">{r.annualTitle}</h3>
         <p>{r.year}</p>
-        <button
-          className="jump"
-          onClick={() => document.getElementById("months")?.scrollIntoView()}
-        >
-          월별 운세 바로 보기
-        </button>
+        <Button onClick={() => setShare("annual")}>
+          내 사주 결과 카드 공유하기
+        </Button>
+        <div className="year-flow">
+          <div>
+            <h3>상반기</h3>
+            <p>{year.first}</p>
+          </div>
+          <div>
+            <h3>하반기</h3>
+            <p>{year.second}</p>
+          </div>
+        </div>
+        <div className="annual-areas">
+          {[
+            [loveLabel, year.love],
+            [workLabel, year.work],
+            ["금전운", year.money],
+            ["올해 조심할 점", year.caution],
+          ].map(([title, line]) => (
+            <div key={title}>
+              <h3>{title}</h3>
+              <p>{line}</p>
+            </div>
+          ))}
+        </div>
+        <h3>눈여겨볼 두 달</h3>
+        <div className="year-picks">
+          {(
+            [
+              [year.connect, "함께하기 좋은 달"],
+              [year.adjust, "변화에 대비할 달"],
+            ] as const
+          ).map(([month, label]) => (
+            <button key={month} onClick={() => seeMonth(month)}>
+              <b>
+                {month}월 · {label}
+              </b>
+              <span>{r.calendar[month - 1].title}</span>
+            </button>
+          ))}
+        </div>
+        <details className="basis">
+          <summary>전체운은 어떻게 읽었나요?</summary>
+          <p>
+            2027년 입춘부터 시작되는 정미년의 두 글자를 태어난 날과 비교했어요.
+            첫 글자 ‘정’은 한 해의 주제와 분야별 흐름에, 두 번째 글자 ‘미’는
+            조심할 점에 반영했어요. 상·하반기는 이 주제를 시기에 맞춰 풀어낸
+            제안이에요.
+          </p>
+          <p>
+            열두 달 중 태어난 날의 두 번째 글자와 짝을 이루는 달은 협력의
+            기회로, 서로 부딪히는 달은 변화를 살필 때로 읽었어요. 월별 운세에서
+            고른 관계와 일의 상황이 전체운에도 반영돼요.
+          </p>
+        </details>
         {!result && (
           <Button secondary onClick={combine}>
             내 사주에 사자성격 더하기
@@ -489,8 +564,8 @@ export default function Fortune({
           <p>{m.lead}</p>
           <div className="lines">
             {[
-              [love === 2 ? "대인운" : "연애운", m.love],
-              ["직장운 사업운 학업·취업운".split(" ")[work], m.work],
+              [loveLabel, m.love],
+              [workLabel, m.work],
               ["금전운", m.money],
               ["조심할 점", m.warn],
             ].map(([title, line]) => (
@@ -509,6 +584,9 @@ export default function Fortune({
               {m.action} {m.habit}
             </p>
           </div>
+          <Button secondary onClick={() => setShare("monthly")}>
+            {m.month}월 운세 카드 공유하기
+          </Button>
           <details className="basis">
             <summary>{m.month}월은 왜 이렇게 읽었나요?</summary>
             <p>
@@ -541,6 +619,9 @@ export default function Fortune({
         </div>
       </section>
       <div className="stack">
+        <Button onClick={() => setShare("annual")}>
+          2027년 전체운 카드 공유하기
+        </Button>
         {result ? (
           <Button onClick={() => go("/share")}>
             성격 카드 공유하고 친구 초대하기
@@ -566,6 +647,14 @@ export default function Fortune({
           바탕으로 내려 주세요.
         </small>
       </div>
+      {share && (
+        <FortuneShare
+          annual={publicFortune(r)}
+          monthly={publicFortune(r, index)}
+          initial={share}
+          close={() => setShare(undefined)}
+        />
+      )}
     </div>
   );
 }

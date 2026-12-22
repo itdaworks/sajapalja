@@ -227,3 +227,127 @@
     font-size: 12px;
   }
 }
+#annual {
+  scroll-margin-top: 12px;
+}
+.fortune .report-nav {
+  margin-bottom: 22px;
+}
+.fortune .report-nav button,
+.fortune .choose-card button {
+  padding: 4px;
+  min-height: 46px;
+  font-size: 15px;
+}
+.fortune .year-title {
+  font-size: 20px;
+  line-height: 1.4;
+}
+.year-flow,
+.year-picks {
+  display: grid;
+  gap: 12px;
+}
+.year-flow > div,
+.year-picks button {
+  padding: 16px;
+  border-radius: 16px;
+  background: #f5f2ff;
+  text-align: left;
+}
+.year-flow > div + div,
+.year-picks button + button {
+  background: #fff5ec;
+}
+.year-flow > div + div h3,
+.year-picks button + button b {
+  color: #97431a;
+}
+.year-picks b,
+.year-picks span {
+  display: block;
+}
+.year-picks b {
+  color: #5940aa;
+}
+.year-picks button:hover {
+  box-shadow: inset 0 0 0 2px #a78bf8;
+}
+.year-picks span {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.annual-areas > div {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+@media (min-width: 570px) {
+  .year-flow,
+  .year-picks {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.fortune-share {
+  padding: 18px 18px 12px;
+  text-align: center;
+  overscroll-behavior: contain;
+  max-width: 460px;
+  width: 94%;
+  max-height: 94svh;
+}
+.fortune-share .close-dialog {
+  min-height: 44px;
+}
+.fortune-share #share-heading {
+  font-size: 19px;
+  padding: 0 22px;
+}
+.choose-card {
+  margin: 14px 0;
+}
+.choose-card button {
+  border-radius: 12px;
+  background: #f6f4fa;
+  color: var(--muted);
+  font-weight: 650;
+}
+.choose-card button[aria-pressed="true"] {
+  background: #e9e2ff;
+  box-shadow: inset 0 0 0 1px #9973ef;
+  color: #5532b4;
+}
+.fortune-preview {
+  display: block;
+  width: min(100%, 340px, max(220px, 37svh));
+  height: auto;
+  aspect-ratio: 4/5;
+  border-radius: 16px;
+  margin: 0 auto;
+}
+.fortune-share .card-notice {
+  font-size: 15px;
+  line-height: 1.45;
+  margin: 12px 0;
+  text-wrap: balance;
+}
+.card-actions {
+  display: flex;
+  gap: 8px;
+}
+.card-actions .button {
+  font-size: 16px;
+  min-height: 50px;
+  gap: 0;
+}
+.fortune-share small {
+  display: block;
+  margin-top: 8px;
+}
+@media (max-width: 355px) {
+  .card-actions {
+    flex-direction: column;
+  }
+  .fortune-share #share-heading {
+    font-size: 17px;
+  }
+}
